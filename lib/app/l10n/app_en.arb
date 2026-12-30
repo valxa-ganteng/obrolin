@@ -73,5 +73,11 @@
   "links": "Links",
   "voiceNote": "Voice message",
   "samplePhoto": "Sample photo",
-  "sampleDoc": "Sample document"
+  "sampleDoc": "Sample document",
+  "myStatus": "My status",
+  "recentUpdates": "Recent updates",
+  "viewedUpdates": "Viewed updates",
+  "ringing": "Ringing",
+  "speaker": "Speaker",
+  "endCall": "End call"
 }

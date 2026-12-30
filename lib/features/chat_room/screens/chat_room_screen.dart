@@ -11,6 +11,7 @@ import '../../../core/extensions/context_extensions.dart';
 import '../../../core/extensions/date_time_extensions.dart';
 import '../../../core/utils/client_id.dart';
 import '../../../data/mock/mock_chat_store.dart';
+import '../../../data/mock/mock_feed.dart';
 import '../../../data/models/enums.dart';
 import '../../../data/models/message.dart';
 import '../../../shared/widgets/bubble.dart';
@@ -81,6 +82,21 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             mediaMeta: meta,
           ),
         );
+  }
+
+  void _call(CallType type) {
+    final id = ref
+        .read(callsProvider.notifier)
+        .start(
+          widget.chatId,
+          ref
+                  .read(chatProvider(widget.chatId))
+                  .value
+                  ?.peerIdFor(mockUid) ??
+              widget.chatId,
+          type,
+        );
+    context.push(Routes.callPath(id));
   }
 
   Future<void> _attach() async {
@@ -177,6 +193,12 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         name: chat?.title ?? l10n.chatRoomTitle,
         photoUrl: chat?.photoUrl,
         subtitle: typing ? l10n.typing : null,
+        onCall: chat == null || chat.isGroup
+            ? null
+            : () => _call(CallType.voice),
+        onVideoCall: chat == null || chat.isGroup
+            ? null
+            : () => _call(CallType.video),
         onTitleTap: () => context.push(Routes.chatInfoPath(widget.chatId)),
       ),
       body: ChatWallpaper(

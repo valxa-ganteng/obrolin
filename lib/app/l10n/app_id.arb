@@ -80,5 +80,11 @@
   "links": "Tautan",
   "voiceNote": "Pesan suara",
   "samplePhoto": "Foto contoh",
-  "sampleDoc": "Dokumen contoh"
+  "sampleDoc": "Dokumen contoh",
+  "myStatus": "Status saya",
+  "recentUpdates": "Pembaruan terbaru",
+  "viewedUpdates": "Sudah dilihat",
+  "ringing": "Berdering",
+  "speaker": "Speaker",
+  "endCall": "Akhiri panggilan"
 }
