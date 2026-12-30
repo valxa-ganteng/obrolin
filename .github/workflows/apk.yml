@@ -30,18 +30,7 @@ jobs:
         run: dart run flutter_launcher_icons
 
       - name: Analyze
-        run: |
-          set -o pipefail
-          set +e
-          flutter analyze 2>&1 | tee /tmp/obrolin-analyze.log
-          status=${PIPESTATUS[0]}
-          python3 - <<'PY'
-          from pathlib import Path
-          lines = Path('/tmp/obrolin-analyze.log').read_text().splitlines()
-          for line in lines[-50:]:
-              print('::error::' + line.replace('%', '%25').replace('\r', '%0D'))
-          PY
-          exit "$status"
+        run: flutter analyze
 
       - name: Test
         run: flutter test

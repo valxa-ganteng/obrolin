@@ -49,9 +49,14 @@ class _HomeShellState extends State<HomeShell>
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = context.chatColors;
+    final current = widget.navigationShell.currentIndex;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appName),
+        title: Text(
+          l10n.appName,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         actions: [
           if (kDebugMode)
             IconButton(

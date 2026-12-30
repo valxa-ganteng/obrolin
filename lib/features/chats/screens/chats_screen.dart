@@ -231,9 +231,11 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                         hintText: l10n.searchHint,
                         leading: const Icon(Icons.search),
                         onChanged: (value) => setState(() => _query = value),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(28),
+                        elevation: WidgetStatePropertyAll<double?>(0.0),
+                        shape: WidgetStatePropertyAll<OutlinedBorder?>(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28),
+                          ),
                         ),
                       ),
                     ),
