@@ -32,5 +32,25 @@
         "type": "String"
       }
     }
-  }
+  },
+  "videoCall": "Panggilan video",
+  "voiceCall": "Panggilan suara",
+  "more": "Lainnya",
+  "cancel": "Batal",
+  "emoji": "Emoji",
+  "attach": "Lampirkan",
+  "camera": "Kamera",
+  "send": "Kirim",
+  "holdToRecord": "Tahan untuk merekam",
+  "recordingHint": "Merekam, geser kiri untuk batal",
+  "messageHint": "Ketik pesan",
+  "typing": "Sedang mengetik",
+  "today": "Hari ini",
+  "yesterday": "Kemarin",
+  "online": "online",
+  "sampleName": "Budi Santoso",
+  "sampleIncoming": "Besok jadi ketemu?",
+  "sampleOutgoing": "Jadi, jam 10 ya",
+  "emptyChatsTitle": "Belum ada chat",
+  "emptyChatsMessage": "Mulai obrolan dengan kontakmu"
 }

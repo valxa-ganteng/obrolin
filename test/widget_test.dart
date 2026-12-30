@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:obrolin/app/app.dart';
 import 'package:obrolin/app/dev/route_index_screen.dart';
 import 'package:obrolin/app/router.dart';
+import 'package:obrolin/core/constants/routes.dart';
+import 'package:obrolin/shared/widgets/input_bar.dart';
 import 'package:obrolin/shared/widgets/not_found_screen.dart';
 
 void main() {
@@ -52,4 +54,19 @@ void main() {
     final context = tester.element(find.byType(RouteIndexScreen));
     expect(Theme.of(context).brightness, Brightness.dark);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('galeri widget tampil: ${brightness.name}', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      final container = await pumpApp(tester);
+      container.read(routerProvider).go(Routes.devWidgets);
+      // Bukan pumpAndSettle: animasi mengetik berulang terus.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(InputBar), findsOneWidget);
+    });
+  }
 }

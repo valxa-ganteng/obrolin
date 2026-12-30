@@ -1,5 +1,6 @@
 abstract final class Routes {
   static const dev = '/dev';
+  static const devWidgets = '/dev/widgets';
 
   static const authPhone = '/auth/phone';
   static const authOtp = '/auth/otp';

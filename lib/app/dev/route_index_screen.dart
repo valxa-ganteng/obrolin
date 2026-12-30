@@ -37,7 +37,15 @@ class RouteIndexScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.devTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.devTitle),
+        actions: [
+          IconButton(
+            onPressed: () => context.push(Routes.devWidgets),
+            icon: const Icon(Icons.widgets_outlined),
+          ),
+        ],
+      ),
       body: ListView.builder(
         itemCount: sampleLocations.length,
         itemBuilder: (context, index) {

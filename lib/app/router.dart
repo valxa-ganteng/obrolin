@@ -26,6 +26,7 @@ import '../features/status/screens/status_view_screen.dart';
 import '../shared/widgets/home_shell.dart';
 import '../shared/widgets/not_found_screen.dart';
 import 'dev/route_index_screen.dart';
+import 'dev/widget_gallery_screen.dart';
 
 // Redirect berdasarkan status login ditambahkan bersama repository auth.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -38,6 +39,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: Routes.dev,
           builder: (context, state) => const RouteIndexScreen(),
+        ),
+
+      if (kDebugMode)
+        GoRoute(
+          path: Routes.devWidgets,
+          builder: (context, state) => const WidgetGalleryScreen(),
         ),
 
       // Auth
