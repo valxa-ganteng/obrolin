@@ -30,7 +30,19 @@ jobs:
         run: dart run flutter_launcher_icons
 
       - name: Analyze
-        run: flutter analyze
+        run: |
+          set -o pipefail
+          flutter analyze 2>&1 | tee /tmp/obrolin-analyze.log
+          status=${PIPESTATUS[0]}
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for line in Path('/tmp/obrolin-analyze.log').read_text().splitlines():
+              match = re.match(r'(.+?):(\d+):(\d+): (error|warning|info): (.*)', line)
+              if match:
+                  print(f"::{match.group(4)} file={match.group(1)},line={match.group(2)},col={match.group(3)}::{match.group(5)}")
+          PY
+          exit "$status"
 
       - name: Test
         run: flutter test
