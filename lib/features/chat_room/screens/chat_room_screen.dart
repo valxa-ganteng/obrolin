@@ -20,6 +20,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/input_bar.dart';
 import '../../../shared/widgets/typing_indicator.dart';
 import '../../chats/providers/chat_providers.dart';
+import '../widgets/voice_note.dart';
 
 class ChatRoomScreen extends ConsumerStatefulWidget {
   const ChatRoomScreen({required this.chatId, super.key});
@@ -64,7 +65,76 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     setState(() => _replyTo = null);
   }
 
+  void _sendMedia(MessageType type, String label, [MediaMeta? meta]) {
+    final id = newClientId();
+    ref
+        .read(chatStoreProvider)
+        .send(
+          Message(
+            id: id,
+            clientId: id,
+            chatId: widget.chatId,
+            senderId: mockUid,
+            type: type,
+            text: label,
+            mediaMeta: meta,
+          ),
+        );
+  }
+
+  Future<void> _attach() async {
+    final l10n = context.l10n;
+    final type = await showModalBottomSheet<MessageType>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (type, icon, label) in [
+              (MessageType.image, Icons.image, l10n.samplePhoto),
+              (MessageType.doc, Icons.description, l10n.sampleDoc),
+            ])
+              ListTile(
+                leading: Icon(icon),
+                title: Text(label),
+                onTap: () => Navigator.pop(context, type),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (type != null && mounted) {
+      _sendMedia(
+        type,
+        type == MessageType.image ? l10n.samplePhoto : l10n.sampleDoc,
+      );
+    }
+  }
+
   Widget _content(Message message) {
+    final meta = message.mediaMeta;
+    if (message.type == MessageType.audio && meta != null) {
+      return VoiceNote(
+        waveform: meta.waveform,
+        duration: meta.duration ?? Duration.zero,
+      );
+    }
+    if (message.type == MessageType.image ||
+        message.type == MessageType.doc) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            message.type == MessageType.image
+                ? Icons.image
+                : Icons.description,
+            size: 40,
+          ),
+          const SizedBox(width: 8),
+          Text(message.text),
+        ],
+      );
+    }
     final reply = message.replyTo;
     if (reply == null) {
       return Text(message.text);
@@ -185,6 +255,16 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             ),
           InputBar(
             onSend: _send,
+            onAttach: _attach,
+            // Durasi dan waveform contoh; rekaman asli menyusul.
+            onRecordEnd: () => _sendMedia(
+              MessageType.audio,
+              l10n.voiceNote,
+              const MediaMeta(
+                duration: Duration(seconds: 4),
+                waveform: [20, 55, 80, 40, 90, 65, 30, 70, 45, 85, 35, 25],
+              ),
+            ),
             replyPreview: _replyTo?.text,
             onCancelReply: () => setState(() => _replyTo = null),
           ),

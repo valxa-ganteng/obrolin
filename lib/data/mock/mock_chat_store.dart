@@ -86,6 +86,9 @@ class MockChatStore implements ChatRepository, MessageRepository {
     if (on) uid,
   ];
 
+  Future<void> setTitle(String chatId, String title) =>
+      _update(chatId, (c) => c.copyWith(title: title));
+
   @override
   Stream<List<Chat>> watchChats(String uid) => _watch(
     () =>

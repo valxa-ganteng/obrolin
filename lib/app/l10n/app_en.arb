@@ -56,5 +56,22 @@
   "loadFailed": "Failed to load",
   "retry": "Retry",
   "emptyMessages": "No messages yet",
-  "encryptionBanner": "Demo mode: sample data, messages are not encrypted yet"
+  "encryptionBanner": "Demo mode: sample data, messages are not encrypted yet",
+  "newGroup": "New group",
+  "create": "Create",
+  "groupName": "Group name",
+  "noResults": "No results",
+  "mute": "Mute",
+  "you": "You",
+  "admin": "Admin",
+  "makeAdmin": "Make admin",
+  "addMember": "Add member",
+  "leaveGroup": "Leave group",
+  "lastAdmin": "Assign another admin first",
+  "media": "Media",
+  "docs": "Documents",
+  "links": "Links",
+  "voiceNote": "Voice message",
+  "samplePhoto": "Sample photo",
+  "sampleDoc": "Sample document"
 }

@@ -63,5 +63,22 @@
   "loadFailed": "Gagal memuat",
   "retry": "Coba lagi",
   "emptyMessages": "Belum ada pesan",
-  "encryptionBanner": "Mode demo: data contoh, pesan belum dienkripsi"
+  "encryptionBanner": "Mode demo: data contoh, pesan belum dienkripsi",
+  "newGroup": "Grup baru",
+  "create": "Buat",
+  "groupName": "Nama grup",
+  "noResults": "Tidak ada hasil",
+  "mute": "Bisukan",
+  "you": "Kamu",
+  "admin": "Admin",
+  "makeAdmin": "Jadikan admin",
+  "addMember": "Tambah anggota",
+  "leaveGroup": "Keluar grup",
+  "lastAdmin": "Tunjuk admin lain dulu",
+  "media": "Media",
+  "docs": "Dokumen",
+  "links": "Tautan",
+  "voiceNote": "Pesan suara",
+  "samplePhoto": "Foto contoh",
+  "sampleDoc": "Dokumen contoh"
 }
