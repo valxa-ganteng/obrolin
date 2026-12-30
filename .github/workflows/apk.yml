@@ -35,16 +35,10 @@ jobs:
           flutter analyze 2>&1 | tee /tmp/obrolin-analyze.log
           status=${PIPESTATUS[0]}
           python3 - <<'PY'
-          import re
           from pathlib import Path
-          for line in Path('/tmp/obrolin-analyze.log').read_text().splitlines():
-              if line.startswith(('error •', 'warning •', 'info •')):
-                  level = line.split(' ', 1)[0]
-                  print(f'::{level}::{line}')
-              else:
-                  match = re.match(r'(.+?):(\d+):(\d+): (error|warning|info): (.*)', line)
-                  if match:
-                      print(f"::{match.group(4)} file={match.group(1)},line={match.group(2)},col={match.group(3)}::{match.group(5)}")
+          lines = Path('/tmp/obrolin-analyze.log').read_text().splitlines()
+          for line in lines[-50:]:
+              print('::error::' + line.replace('%', '%25').replace('\r', '%0D'))
           PY
           exit "$status"
 
