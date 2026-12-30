@@ -48,7 +48,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             option(Icons.archive_outlined, l10n.archive, 'archive'),
-            option(Icons.push_pin_outlined, pinned ? l10n.unpin : l10n.pin, 'pin'),
+            option(Icons.push_pin, pinned ? l10n.unpin : l10n.pin, 'pin'),
             option(Icons.delete_outline, l10n.delete, 'delete'),
           ],
         ),
@@ -130,7 +130,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (chat.isMutedFor(mockUid))
-                  Icon(Icons.notifications_off, size: 16, color: colors.muted),
+                  Icon(Icons.volume_off, size: 16, color: colors.muted),
                 if (chat.isPinnedFor(mockUid))
                   Icon(Icons.push_pin, size: 16, color: colors.muted),
                 const SizedBox(width: 4),

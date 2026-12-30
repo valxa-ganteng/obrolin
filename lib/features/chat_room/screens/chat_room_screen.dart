@@ -15,6 +15,7 @@ import '../../../data/models/enums.dart';
 import '../../../data/models/message.dart';
 import '../../../shared/widgets/bubble.dart';
 import '../../../shared/widgets/chat_app_bar.dart';
+import '../../../shared/widgets/chat_wallpaper.dart';
 import '../../../shared/widgets/date_divider.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/input_bar.dart';
@@ -171,14 +172,15 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         ref.watch(typingProvider(widget.chatId)).value?.isNotEmpty ?? false;
 
     return Scaffold(
-      backgroundColor: context.chatColors.background,
+      backgroundColor: context.chatColors.chatBg,
       appBar: ChatAppBar(
         name: chat?.title ?? l10n.chatRoomTitle,
         photoUrl: chat?.photoUrl,
         subtitle: typing ? l10n.typing : null,
         onTitleTap: () => context.push(Routes.chatInfoPath(widget.chatId)),
       ),
-      body: Column(
+      body: ChatWallpaper(
+        child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(8),
@@ -269,6 +271,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             onCancelReply: () => setState(() => _replyTo = null),
           ),
         ],
+      ),
       ),
     );
   }

@@ -33,7 +33,7 @@ class _WidgetGalleryScreenState extends State<WidgetGalleryScreen> {
     final sent = _lastSent;
 
     return Scaffold(
-      backgroundColor: context.chatColors.background,
+      backgroundColor: context.chatColors.chatBg,
       appBar: ChatAppBar(name: l10n.sampleName, subtitle: l10n.online),
       body: Column(
         children: [

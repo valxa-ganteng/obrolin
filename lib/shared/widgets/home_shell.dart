@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/constants/routes.dart';
 import '../../core/extensions/context_extensions.dart';
 
@@ -58,6 +59,7 @@ class _HomeShellState extends State<HomeShell>
               icon: const Icon(Icons.bug_report_outlined),
               onPressed: () => context.go(Routes.dev),
             ),
+          const SizedBox(width: 4),
           IconButton(
             tooltip: l10n.settingsTitle,
             icon: const Icon(Icons.settings_outlined),
@@ -68,9 +70,21 @@ class _HomeShellState extends State<HomeShell>
           controller: _tabs,
           onTap: _onTap,
           tabs: [
-            Tab(text: l10n.tabChats),
-            Tab(text: l10n.tabStatus),
-            Tab(text: l10n.tabCalls),
+            for (final (index, icon, label) in [
+              (0, Icons.chat_bubble_outline, l10n.tabChats),
+              (1, Icons.donut_large, l10n.tabStatus),
+              (2, Icons.call_outlined, l10n.tabCalls),
+            ])
+              Tab(
+                text: label,
+                icon: Icon(
+                  icon,
+                  size: 22,
+                  color: index == widget.navigationShell.currentIndex
+                      ? context.colors.primary
+                      : context.chatColors.muted,
+                ),
+              ),
           ],
         ),
       ),

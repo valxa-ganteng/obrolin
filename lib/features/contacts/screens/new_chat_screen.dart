@@ -55,7 +55,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
         actions: [
           IconButton(
             tooltip: l10n.newGroup,
-            icon: Icon(_group ? Icons.close : Icons.group_add),
+            icon: Icon(_group ? Icons.close : Icons.group),
             onPressed: () => setState(() {
               _group = !_group;
               _selected.clear();

@@ -66,11 +66,13 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
           tooltip: context.l10n.videoCall,
           icon: const Icon(Icons.videocam),
         ),
+        const SizedBox(width: 4),
         IconButton(
           onPressed: onCall,
           tooltip: context.l10n.voiceCall,
           icon: const Icon(Icons.call),
         ),
+        const SizedBox(width: 4),
         IconButton(
           onPressed: onMore,
           tooltip: context.l10n.more,

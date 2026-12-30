@@ -71,7 +71,7 @@ class Bubble extends StatelessWidget {
                           Icon(
                             switch (status) {
                               MessageStatus.sending => Icons.schedule,
-                              MessageStatus.sent => Icons.check,
+                              MessageStatus.sent => Icons.done,
                               _ => Icons.done_all,
                             },
                             size: 15,
