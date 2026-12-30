@@ -69,6 +69,12 @@ class _HomeShellState extends State<HomeShell>
         bottom: TabBar(
           controller: _tabs,
           onTap: _onTap,
+          indicatorColor: colors.headerFg,
+          indicatorWeight: 3,
+          labelColor: colors.headerFg,
+          unselectedLabelColor: colors.headerFg.withValues(alpha: 0.7),
+          labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
           tabs: [
             for (final (index, icon, label) in [
               (0, Icons.chat_bubble_outline, l10n.tabChats),
@@ -76,13 +82,19 @@ class _HomeShellState extends State<HomeShell>
               (2, Icons.call_outlined, l10n.tabCalls),
             ])
               Tab(
-                text: label,
-                icon: Icon(
-                  icon,
-                  size: 22,
-                  color: index == widget.navigationShell.currentIndex
-                      ? context.colors.primary
-                      : context.chatColors.muted,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 22,
+                      color: index == current
+                          ? colors.headerFg
+                          : colors.headerFg.withValues(alpha: 0.7),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(label),
+                  ],
                 ),
               ),
           ],

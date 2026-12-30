@@ -1,7 +1,3 @@
-// /chats: search, daftar chat, FAB, geser kiri = arsip/pin/hapus.
-// Keputusan: geser membuka lembar aksi (tiga aksi dalam satu gestur).
-// Daftar arsip belum dibuat di cicilan ini; arsip bisa dibatalkan via snackbar.
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +14,8 @@ import '../../../shared/widgets/unread_badge.dart';
 import '../providers/chat_providers.dart';
 import '../widgets/chat_skeleton.dart';
 
+enum _ChatFilter { all, unread, groups }
+
 class ChatsScreen extends ConsumerStatefulWidget {
   const ChatsScreen({super.key});
 
@@ -27,12 +25,15 @@ class ChatsScreen extends ConsumerStatefulWidget {
 
 class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   String _query = '';
+  _ChatFilter _filter = _ChatFilter.all;
+  bool _showArchived = false;
 
   Future<void> _actions(Chat chat) async {
     final l10n = context.l10n;
     final store = ref.read(chatStoreProvider);
     final messenger = ScaffoldMessenger.of(context);
     final pinned = chat.isPinnedFor(mockUid);
+    final archived = chat.isArchivedFor(mockUid);
 
     Widget option(IconData icon, String label, String value) => ListTile(
       leading: Icon(icon),
@@ -47,18 +48,29 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            option(Icons.archive_outlined, l10n.archive, 'archive'),
+            option(
+              archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+              archived ? l10n.undo : l10n.archive,
+              archived ? 'unarchive' : 'archive',
+            ),
             option(Icons.push_pin, pinned ? l10n.unpin : l10n.pin, 'pin'),
             option(Icons.delete_outline, l10n.delete, 'delete'),
           ],
         ),
       ),
     );
+
+    if (action == null) {
+      return;
+    }
+
     switch (action) {
       case 'pin':
         await store.setPinned(chat.id, mockUid, pinned: !pinned);
+        break;
       case 'delete':
         await store.clearForUser(chat.id, mockUid);
+        break;
       case 'archive':
         await store.setArchived(chat.id, mockUid, archived: true);
         messenger.showSnackBar(
@@ -71,6 +83,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             ),
           ),
         );
+        break;
+      case 'unarchive':
+        await store.setArchived(chat.id, mockUid, archived: false);
+        break;
     }
   }
 
@@ -87,6 +103,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             alwaysUse24HourFormat: true,
           )
         : material.formatShortDate(at);
+    final unread = chat.unreadFor(mockUid) > 0;
 
     return Dismissible(
       key: ValueKey(chat.id),
@@ -125,7 +142,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(time, style: TextStyle(fontSize: 12, color: colors.muted)),
+            Text(
+              time,
+              style: TextStyle(
+                fontSize: 12,
+                color: unread ? context.colors.primary : colors.muted,
+                fontWeight: unread ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -146,6 +170,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final query = _query.trim().toLowerCase();
+
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         tooltip: l10n.newChatTitle,
@@ -163,45 +189,89 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
               onAction: () => ref.invalidate(chatsProvider),
             ),
             data: (chats) {
-              final visible =
-                  chats
-                      .where(
-                        (c) =>
-                            !c.isArchivedFor(mockUid) &&
-                            !c.isHiddenFor(mockUid) &&
-                            (c.title ?? '').toLowerCase().contains(
-                              _query.toLowerCase(),
-                            ),
-                      )
-                      .toList();
+              final visible = chats.where((chat) {
+                if (chat.isHiddenFor(mockUid)) {
+                  return false;
+                }
+                if (chat.isArchivedFor(mockUid) != _showArchived) {
+                  return false;
+                }
+                if (_filter == _ChatFilter.unread &&
+                    chat.unreadFor(mockUid) == 0) {
+                  return false;
+                }
+                if (_filter == _ChatFilter.groups && !chat.isGroup) {
+                  return false;
+                }
+                return (chat.title ?? chat.id).toLowerCase().contains(query);
+              }).toList();
               final ordered = [
-                ...visible.where((c) => c.isPinnedFor(mockUid)),
-                ...visible.where((c) => !c.isPinnedFor(mockUid)),
+                ...visible.where((chat) => chat.isPinnedFor(mockUid)),
+                ...visible.where((chat) => !chat.isPinnedFor(mockUid)),
               ];
+
+              Widget filterChip(String label, _ChatFilter filter) => ChoiceChip(
+                label: Text(label),
+                selected: _filter == filter,
+                onSelected: (selected) {
+                  if (selected) {
+                    setState(() => _filter = filter);
+                  }
+                },
+              );
+
               return RefreshIndicator(
                 onRefresh: () async => ref.invalidate(chatsProvider),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
                     Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: TextField(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                      child: SearchBar(
+                        hintText: l10n.searchHint,
+                        leading: const Icon(Icons.search),
                         onChanged: (value) => setState(() => _query = value),
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search),
-                          hintText: l10n.searchHint,
-                          border: const OutlineInputBorder(),
-                          isDense: true,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28),
                         ),
                       ),
                     ),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          filterChip(l10n.filterAll, _ChatFilter.all),
+                          const SizedBox(width: 8),
+                          filterChip(l10n.filterUnread, _ChatFilter.unread),
+                          const SizedBox(width: 8),
+                          filterChip(l10n.filterGroups, _ChatFilter.groups),
+                        ],
+                      ),
+                    ),
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.archive_outlined),
+                      title: Text(l10n.archivedChats),
+                      trailing: Icon(
+                        _showArchived
+                            ? Icons.expand_less
+                            : Icons.expand_more,
+                      ),
+                      onTap: () => setState(() => _showArchived = !_showArchived),
+                    ),
+                    const Divider(height: 1, thickness: 1),
                     if (ordered.isEmpty)
                       EmptyState(
                         icon: Icons.chat_bubble_outline,
                         title: l10n.emptyChatsTitle,
                         message: l10n.emptyChatsMessage,
                       ),
-                    for (final chat in ordered) _tile(chat),
+                    for (var i = 0; i < ordered.length; i++) ...[
+                      if (i > 0) const Divider(height: 1, thickness: 1),
+                      _tile(ordered[i]),
+                    ],
                   ],
                 ),
               );

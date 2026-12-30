@@ -99,5 +99,9 @@
   "readReceipts": "Read receipts",
   "groups": "Groups",
   "cacheUsed": "Cache used",
-  "clearCache": "Clear cache"
+  "clearCache": "Clear cache",
+  "archivedChats": "Archived",
+  "filterAll": "All",
+  "filterUnread": "Unread",
+  "filterGroups": "Groups"
 }

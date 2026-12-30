@@ -106,5 +106,9 @@
   "readReceipts": "Laporan dibaca",
   "groups": "Grup",
   "cacheUsed": "Cache terpakai",
-  "clearCache": "Bersihkan cache"
+  "clearCache": "Bersihkan cache",
+  "archivedChats": "Diarsipkan",
+  "filterAll": "Semua",
+  "filterUnread": "Belum dibaca",
+  "filterGroups": "Grup"
 }
