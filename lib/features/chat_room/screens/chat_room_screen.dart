@@ -1,18 +1,195 @@
-// /chat/:id: app bar, bubble list, indikator typing, input bar.
+// /chat/:id: app bar, banner, bubble + divider tanggal, typing, input.
+// Cicilan berikutnya: media dan voice note.
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
+import '../../../core/constants/routes.dart';
 import '../../../core/extensions/context_extensions.dart';
-import '../../../shared/widgets/placeholder_screen.dart';
+import '../../../core/extensions/date_time_extensions.dart';
+import '../../../core/utils/client_id.dart';
+import '../../../data/mock/mock_chat_store.dart';
+import '../../../data/models/enums.dart';
+import '../../../data/models/message.dart';
+import '../../../shared/widgets/bubble.dart';
+import '../../../shared/widgets/chat_app_bar.dart';
+import '../../../shared/widgets/date_divider.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/input_bar.dart';
+import '../../../shared/widgets/typing_indicator.dart';
+import '../../chats/providers/chat_providers.dart';
 
-class ChatRoomScreen extends StatelessWidget {
+class ChatRoomScreen extends ConsumerStatefulWidget {
   const ChatRoomScreen({required this.chatId, super.key});
 
   final String chatId;
 
   @override
-  Widget build(BuildContext context) => PlaceholderScreen(
-    title: context.l10n.chatRoomTitle,
-    parameter: chatId,
-  );
+  ConsumerState<ChatRoomScreen> createState() => _ChatRoomScreenState();
+}
+
+class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
+  Message? _replyTo;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(chatStoreProvider).resetUnread(widget.chatId, mockUid);
+  }
+
+  void _send(String text) {
+    final id = newClientId();
+    final reply = _replyTo;
+    ref
+        .read(chatStoreProvider)
+        .send(
+          Message(
+            id: id,
+            clientId: id,
+            chatId: widget.chatId,
+            senderId: mockUid,
+            type: MessageType.text,
+            text: text,
+            replyTo: reply == null
+                ? null
+                : ReplyRef(
+                    messageId: reply.id,
+                    senderId: reply.senderId,
+                    preview: reply.text,
+                  ),
+          ),
+        );
+    setState(() => _replyTo = null);
+  }
+
+  Widget _content(Message message) {
+    final reply = message.replyTo;
+    if (reply == null) {
+      return Text(message.text);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.only(left: 8),
+          margin: const EdgeInsets.only(bottom: 4),
+          decoration: const BoxDecoration(
+            border: Border(
+              left: BorderSide(color: AppTheme.primary, width: 3),
+            ),
+          ),
+          child: Text(
+            reply.preview,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: context.chatColors.muted),
+          ),
+        ),
+        Text(message.text),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final chat = ref.watch(chatProvider(widget.chatId)).value;
+    final messages = ref.watch(messagesProvider(widget.chatId));
+    final typing =
+        ref.watch(typingProvider(widget.chatId)).value?.isNotEmpty ?? false;
+
+    return Scaffold(
+      backgroundColor: context.chatColors.background,
+      appBar: ChatAppBar(
+        name: chat?.title ?? l10n.chatRoomTitle,
+        photoUrl: chat?.photoUrl,
+        subtitle: typing ? l10n.typing : null,
+        onTitleTap: () => context.push(Routes.chatInfoPath(widget.chatId)),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              l10n.encryptionBanner,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: context.chatColors.muted),
+            ),
+          ),
+          Expanded(
+            child: messages.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => EmptyState(
+                icon: Icons.error_outline,
+                title: l10n.loadFailed,
+                actionLabel: l10n.retry,
+                onAction: () =>
+                    ref.invalidate(messagesProvider(widget.chatId)),
+              ),
+              data: (all) {
+                final items = all
+                    .where((m) => !m.isDeletedFor(mockUid))
+                    .toList();
+                if (items.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.forum_outlined,
+                    title: l10n.emptyMessages,
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: () async =>
+                      ref.invalidate(messagesProvider(widget.chatId)),
+                  child: ListView.builder(
+                    reverse: true,
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final message = items[index];
+                      final time = message.createdAt ?? DateTime.now();
+                      // Daftar terbaru dulu: index + 1 adalah pesan lebih lama.
+                      final newDay =
+                          index == items.length - 1 ||
+                          !time.isSameDay(
+                            items[index + 1].createdAt ?? time,
+                          );
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (newDay) DateDivider(date: time),
+                          GestureDetector(
+                            onLongPress: () =>
+                                setState(() => _replyTo = message),
+                            child: Bubble(
+                              isMine: message.senderId == mockUid,
+                              time: time,
+                              status: message.status,
+                              child: _content(message),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+          if (typing)
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: EdgeInsets.only(left: 12),
+                child: TypingIndicator(),
+              ),
+            ),
+          InputBar(
+            onSend: _send,
+            replyPreview: _replyTo?.text,
+            onCancelReply: () => setState(() => _replyTo = null),
+          ),
+        ],
+      ),
+    );
+  }
 }

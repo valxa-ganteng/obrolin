@@ -45,5 +45,16 @@
   "sampleIncoming": "Are we still meeting tomorrow?",
   "sampleOutgoing": "Yes, at 10",
   "emptyChatsTitle": "No chats yet",
-  "emptyChatsMessage": "Start a conversation with a contact"
+  "emptyChatsMessage": "Start a conversation with a contact",
+  "archive": "Archive",
+  "archived": "Chat archived",
+  "undo": "Undo",
+  "pin": "Pin",
+  "unpin": "Unpin",
+  "delete": "Delete",
+  "searchHint": "Search",
+  "loadFailed": "Failed to load",
+  "retry": "Retry",
+  "emptyMessages": "No messages yet",
+  "encryptionBanner": "Demo mode: sample data, messages are not encrypted yet"
 }

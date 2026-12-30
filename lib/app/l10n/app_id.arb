@@ -52,5 +52,16 @@
   "sampleIncoming": "Besok jadi ketemu?",
   "sampleOutgoing": "Jadi, jam 10 ya",
   "emptyChatsTitle": "Belum ada chat",
-  "emptyChatsMessage": "Mulai obrolan dengan kontakmu"
+  "emptyChatsMessage": "Mulai obrolan dengan kontakmu",
+  "archive": "Arsipkan",
+  "archived": "Chat diarsipkan",
+  "undo": "Urungkan",
+  "pin": "Sematkan",
+  "unpin": "Lepas sematan",
+  "delete": "Hapus",
+  "searchHint": "Cari",
+  "loadFailed": "Gagal memuat",
+  "retry": "Coba lagi",
+  "emptyMessages": "Belum ada pesan",
+  "encryptionBanner": "Mode demo: data contoh, pesan belum dienkripsi"
 }
