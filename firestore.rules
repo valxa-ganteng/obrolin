@@ -1,0 +1,303 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helper ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function userData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    // True kalau pemanggil tersimpan di daftar kontak milik ownerUid.
+    function isContactOf(ownerUid) {
+      return signedIn() && exists(
+        /databases/$(database)/documents/contacts/$(ownerUid)/list/$(request.auth.uid));
+    }
+
+    function chatData(chatId) {
+      return get(/databases/$(database)/documents/chats/$(chatId)).data;
+    }
+
+    function isMember(chatId) {
+      return signedIn() && request.auth.uid in chatData(chatId).memberIds;
+    }
+
+    // ---------- Profil ----------
+    match /users/{uid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if isMe(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.phone == request.auth.token.phone_number;
+      allow update: if isMe(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.phone == resource.data.phone;
+      allow delete: if false;
+    }
+
+    // Pencarian kontak lewat nomor tanpa bisa mendaftar seluruh nomor.
+    match /phoneIndex/{phone} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn()
+        && phone == request.auth.token.phone_number
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && phone == request.auth.token.phone_number;
+    }
+
+    // Ditulis hanya oleh Cloud Function (Admin SDK melewati rules).
+    match /presence/{uid} {
+      allow get: if isMe(uid)
+        || (signedIn() && userData(uid).privacy.lastSeen == 'all')
+        || (userData(uid).privacy.lastSeen == 'contacts' && isContactOf(uid));
+      allow list, write: if false;
+    }
+
+    match /devices/{uid} {
+      allow read, write: if isMe(uid);
+
+      match /tokens/{token} {
+        allow read, write: if isMe(uid);
+      }
+    }
+
+    match /contacts/{uid}/list/{contactUid} {
+      allow read, write: if isMe(uid);
+    }
+
+    // ---------- Chat ----------
+    match /chats/{chatId} {
+      // Dokumen direct yang belum ada boleh di-get oleh pasangannya,
+      // supaya getOrCreateDirectChat bisa mengecek dulu.
+      allow get: if signedIn() && (
+        (resource == null && request.auth.uid in chatId.split('_'))
+        || (resource != null && request.auth.uid in resource.data.memberIds));
+      allow list: if signedIn() && request.auth.uid in resource.data.memberIds;
+
+      allow create: if signedIn()
+        && validNewChat()
+        && (validDirect() || validGroup());
+
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.memberIds
+        && (sendsMessage()
+          || resetsOwnUnread()
+          || togglesOwnFlag('pinnedBy')
+          || togglesOwnFlag('mutedBy')
+          || togglesOwnFlag('archivedBy')
+          || clearsOwnHistory()
+          || adminEditsGroup()
+          || leavesGroup());
+
+      allow delete: if false;
+
+      function validNewChat() {
+        let data = request.resource.data;
+        return request.auth.uid in data.memberIds
+          && data.createdBy == request.auth.uid
+          && data.lastMessage.senderId == request.auth.uid
+          && data.lastMessage.at is timestamp
+          && data.pinnedBy.size() == 0
+          && data.mutedBy.size() == 0
+          && data.archivedBy.size() == 0
+          && data.clearedAt.size() == 0;
+      }
+
+      function validDirect() {
+        let data = request.resource.data;
+        return data.type == 'direct'
+          && data.memberIds.size() == 2
+          && data.memberIds[0] < data.memberIds[1]
+          && chatId == data.memberIds[0] + '_' + data.memberIds[1]
+          && data.adminIds.size() == 0;
+      }
+
+      function validGroup() {
+        let data = request.resource.data;
+        // Id grup tidak boleh meniru format id direct.
+        return data.type == 'group'
+          && !chatId.matches('.*_.*')
+          && data.adminIds == [request.auth.uid];
+      }
+
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      // Preview terbaru + tambah unread anggota lain.
+      function sendsMessage() {
+        return changed().hasOnly(['lastMessage', 'unreadCount'])
+          && 'lastMessage' in changed()
+          && request.resource.data.lastMessage.senderId == request.auth.uid
+          && request.resource.data.lastMessage.at is timestamp;
+      }
+
+      function resetsOwnUnread() {
+        return changed().hasOnly(['unreadCount'])
+          && request.resource.data.unreadCount.diff(resource.data.unreadCount)
+            .affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.unreadCount[request.auth.uid] == 0;
+      }
+
+      function togglesOwnFlag(field) {
+        let before = resource.data[field].toSet();
+        let after = request.resource.data[field].toSet();
+        return changed().hasOnly([field])
+          && after.difference(before).hasOnly([request.auth.uid])
+          && before.difference(after).hasOnly([request.auth.uid]);
+      }
+
+      function clearsOwnHistory() {
+        return changed().hasOnly(['clearedAt'])
+          && request.resource.data.clearedAt.diff(resource.data.clearedAt)
+            .affectedKeys().hasOnly([request.auth.uid]);
+      }
+
+      function adminEditsGroup() {
+        return resource.data.type == 'group'
+          && request.auth.uid in resource.data.adminIds
+          && changed().hasOnly(['title', 'photoUrl', 'memberIds', 'adminIds',
+            'unreadCount', 'lastMessage'])
+          && request.resource.data.adminIds.size() > 0
+          && request.resource.data.memberIds.hasAll(request.resource.data.adminIds)
+          && (!('lastMessage' in changed())
+            || request.resource.data.lastMessage.senderId == request.auth.uid);
+      }
+
+      function leavesGroup() {
+        let before = resource.data;
+        let after = request.resource.data;
+        return before.type == 'group'
+          && changed().hasOnly(['memberIds', 'adminIds'])
+          && !(request.auth.uid in after.memberIds)
+          && after.memberIds.size() == before.memberIds.size() - 1
+          && before.memberIds.hasAll(after.memberIds)
+          && before.adminIds.hasAll(after.adminIds)
+          // Grup yang masih beranggota wajib punya minimal satu admin.
+          && (after.adminIds.size() > 0 || after.memberIds.size() == 0)
+          && before.adminIds.toSet().difference(after.adminIds.toSet())
+            .hasOnly([request.auth.uid]);
+      }
+
+      match /typing/{uid} {
+        allow read: if isMember(chatId);
+        allow write: if isMe(uid) && isMember(chatId);
+      }
+    }
+
+    // ---------- Pesan ----------
+    match /messages/{messageId} {
+      // Query wajib memakai where('chatId', ==) agar bisa diverifikasi.
+      allow read: if isMember(resource.data.chatId);
+
+      allow create: if isMember(request.resource.data.chatId)
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.clientId == messageId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.status == 'sent'
+        && request.resource.data.readBy.size() == 0
+        && request.resource.data.deliveredTo.size() == 0
+        && request.resource.data.deletedFor.size() == 0
+        && request.resource.data.editedAt == null;
+
+      allow update: if isMember(resource.data.chatId)
+        && (senderEdits() || recipientReceipts() || hidesForSelf());
+
+      allow delete: if false;
+
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      // Hanya boleh menambahkan uid sendiri, tidak boleh menghapus siapa pun.
+      function addsOnlySelf(field) {
+        let before = resource.data[field].toSet();
+        let after = request.resource.data[field].toSet();
+        return after.difference(before).hasOnly([request.auth.uid])
+          && before.difference(after).size() == 0;
+      }
+
+      function senderEdits() {
+        return resource.data.senderId == request.auth.uid
+          && changed().hasOnly(['text', 'editedAt']);
+      }
+
+      // readBy/deliveredTo hanya oleh penerima; readBy mengikuti privasi.
+      function recipientReceipts() {
+        return resource.data.senderId != request.auth.uid
+          && changed().hasOnly(['readBy', 'deliveredTo'])
+          && addsOnlySelf('readBy')
+          && addsOnlySelf('deliveredTo')
+          && (!('readBy' in changed())
+            || userData(request.auth.uid).privacy.readReceipts == true);
+      }
+
+      function hidesForSelf() {
+        return changed().hasOnly(['deletedFor']) && addsOnlySelf('deletedFor');
+      }
+    }
+
+    // ---------- Status ----------
+    match /statuses/{statusId} {
+      // Selain pemilik, query wajib where('expiresAt', '>', sekarang).
+      allow read: if signedIn() && (
+        resource.data.uid == request.auth.uid
+        || (resource.data.expiresAt > request.time
+          && isContactOf(resource.data.uid)
+          && userData(resource.data.uid).privacy.status != 'nobody'));
+
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt > request.time
+        // Toleransi selisih jam perangkat.
+        && request.resource.data.expiresAt <= request.time + duration.value(25, 'h');
+
+      allow update: if false;
+      allow delete: if isMe(resource.data.uid);
+    }
+
+    match /statusViews/{statusId}/views/{viewerId} {
+      function statusOwner() {
+        return get(/databases/$(database)/documents/statuses/$(statusId)).data.uid;
+      }
+
+      allow read: if isMe(viewerId)
+        || (signedIn() && statusOwner() == request.auth.uid);
+      allow create: if isMe(viewerId)
+        && isContactOf(statusOwner())
+        && request.resource.data.viewedAt == request.time;
+    }
+
+    // ---------- Panggilan ----------
+    match /calls/{callId} {
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.participantIds;
+
+      allow create: if signedIn()
+        && request.resource.data.callerId == request.auth.uid
+        && request.resource.data.participantIds
+          == [request.resource.data.callerId, request.resource.data.calleeId]
+        && isMember(request.resource.data.chatId)
+        && request.resource.data.calleeId
+          in chatData(request.resource.data.chatId).memberIds
+        && request.resource.data.state == 'ringing';
+
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participantIds
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['state', 'endedAt', 'durationSec']);
+
+      allow delete: if false;
+    }
+  }
+}

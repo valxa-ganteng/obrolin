@@ -1,0 +1,6 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # Hasil generate dari ARB.
+    - lib/app/l10n/app_localizations*.dart

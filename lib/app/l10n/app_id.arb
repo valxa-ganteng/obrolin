@@ -1,0 +1,36 @@
+{
+  "@@locale": "id",
+  "appName": "Obrolin",
+  "tabChats": "Chat",
+  "tabStatus": "Status",
+  "tabCalls": "Panggilan",
+  "phoneTitle": "Masukkan nomor telepon",
+  "otpTitle": "Verifikasi OTP",
+  "profileSetupTitle": "Info profil",
+  "newChatTitle": "Chat baru",
+  "chatRoomTitle": "Ruang chat",
+  "chatInfoTitle": "Info chat",
+  "chatSearchTitle": "Cari pesan",
+  "chatMediaTitle": "Media, dokumen, dan tautan",
+  "statusComposeTitle": "Buat status",
+  "statusViewTitle": "Lihat status",
+  "callTitle": "Panggilan",
+  "settingsTitle": "Pengaturan",
+  "privacyTitle": "Privasi",
+  "notificationsTitle": "Notifikasi",
+  "storageTitle": "Penyimpanan",
+  "myProfileTitle": "Profil saya",
+  "contactProfileTitle": "Profil kontak",
+  "notFoundTitle": "Halaman tidak ditemukan",
+  "backToChats": "Kembali ke chat",
+  "devTitle": "Daftar layar (debug)",
+  "placeholderBody": "Layar ini dibuat di Tahap 3",
+  "placeholderParameter": "Parameter: {value}",
+  "@placeholderParameter": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
+}
